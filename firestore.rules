@@ -1,0 +1,74 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasProfile() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/profiles/$(request.auth.uid));
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role;
+    }
+
+    function isTeacher() {
+      return hasProfile() && getUserRole() == 'teacher';
+    }
+
+    function isOwner() {
+      return hasProfile() && getUserRole() == 'owner';
+    }
+
+    function isAcademyUser() {
+      return isTeacher() || isOwner();
+    }
+
+    // Authorized emails allowlist (for first-time Google Sign-In provisioning)
+    match /authorized_users/{email} {
+      allow read: if isAuthenticated() && request.auth.token.email.lower() == email;
+      allow write: if false;
+    }
+
+    // Profiles: authenticated academy users can read; first-time Google users can provision ONLY with their allowlisted role
+    match /profiles/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAcademyUser());
+      allow create: if isAuthenticated()
+        && request.auth.uid == userId
+        && exists(/databases/$(database)/documents/authorized_users/$(request.auth.token.email.lower()))
+        && request.resource.data.role == get(/databases/$(database)/documents/authorized_users/$(request.auth.token.email.lower())).data.role
+        && request.resource.data.email == request.auth.token.email;
+      allow update: if isAuthenticated()
+        && request.auth.uid == userId
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email;
+      allow delete: if false;
+    }
+
+    // Students: both Teacher and Owner can read; ONLY Teacher can create/update/delete
+    match /students/{studentId} {
+      allow read: if isAcademyUser();
+      allow create, update: if isTeacher()
+        && request.resource.data.full_name is string
+        && request.resource.data.full_name.size() > 0
+        && request.resource.data.class is string
+        && request.resource.data.class.size() > 0
+        && request.resource.data.is_active is bool;
+      allow delete: if isTeacher();
+    }
+
+    // Attendance: deterministic doc ID `<student_id>_<attendance_date>` prevents duplicates
+    match /attendance/{recordId} {
+      allow read: if isAcademyUser();
+      allow create, update: if isTeacher()
+        && request.resource.data.student_id is string
+        && request.resource.data.attendance_date is string
+        && request.resource.data.status in ['present', 'absent', 'late', 'leave']
+        && recordId == request.resource.data.student_id + '_' + request.resource.data.attendance_date;
+      allow delete: if isTeacher();
+    }
+  }
+}
