@@ -14,7 +14,7 @@ export default defineConfig({
         name: 'STEP UP ACADEMY — Attendance',
         short_name: 'StepUp Academy',
         description: 'Student Attendance Management for CBSE Physics Classes 11th & 12th',
-        theme_color: '#0f172a',
+        theme_color: '#f8fafc',
         background_color: '#f8fafc',
         display: 'standalone',
         orientation: 'portrait',
