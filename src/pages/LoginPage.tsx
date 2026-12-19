@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Lock, Mail, ShieldAlert } from 'lucide-react';
+import { InstallAppButton } from '../components/InstallAppButton';
 import { useAuth } from '../context/AuthContext';
 import { motionTransition, pageVariants } from '../theme/motion';
 
@@ -166,6 +167,8 @@ export function LoginPage() {
             {submitting ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+
+        <InstallAppButton variant="login" />
       </motion.div>
     </div>
   );

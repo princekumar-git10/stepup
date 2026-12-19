@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ACADEMY_TIMEZONE } from '../utils/date';
+import { InstallAppButton } from './InstallAppButton';
 import { Modal } from './ui/Modal';
 
 export function AppLayout() {
@@ -113,6 +114,7 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-3">
+            <InstallAppButton variant="header" />
             {/* Separate Profile Menu */}
             <div className="relative" ref={menuRef}>
               <button
@@ -153,6 +155,11 @@ export function AppLayout() {
                       {profile?.role === 'owner' ? 'Owner (Read-Only)' : 'Teacher Access'}
                     </span>
                   </div>
+
+                  <InstallAppButton
+                    variant="menu"
+                    onInstalled={() => setMenuOpen(false)}
+                  />
 
                   <button
                     type="button"
